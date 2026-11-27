@@ -1,6 +1,6 @@
 [package]
 name = "drew-physics"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2024"
 authors = ["Jorge Andre Castro"]
 description = "Generic, allocation-free 2D physics simulation engine optimized for f32 and no_std"

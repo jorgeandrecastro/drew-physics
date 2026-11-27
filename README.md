@@ -80,7 +80,7 @@ Visual demo using Bevy 0.19:
 
 ```bash
 cargo run --example simulation_gui
-``
+```
 
 
 ## Changelog
