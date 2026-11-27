@@ -24,7 +24,7 @@ fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: "Drew-Physics Simulation GUI - Essaim".into(),
+                title: "Drew-Physics Simulation GUI - Swarm".into(),
                 resolution: (480, 640).into(),
                 ..default()
             }),
@@ -40,7 +40,7 @@ fn setup(
     mut meshes: ResMut<Assets<Mesh>>,
     mut materials: ResMut<Assets<ColorMaterial>>,
 ) {
-    // Caméra 2D standard compatible Bevy 0.19
+    // Standard 2D camera compatible with Bevy 0.19
     commands.spawn(Camera2d);
 
     let settings = WorldSettings {
@@ -93,7 +93,7 @@ fn setup(
         step_count: 0,
     });
 
-    println!("=== Simulation graphique (Essaim) lancée ===");
+    println!("=== Graphical simulation (swarm) started ===");
 }
 
 fn physics_simulation_system(
@@ -108,7 +108,7 @@ fn physics_simulation_system(
 
     if physics.step_count == 240 {
         let target = physics.target_idx;
-        println!("> Suppression dynamique du corps rouge (index {target}) via remove_body");
+        println!("> Dynamically removing the red body (index {target}) via remove_body");
         physics.world.remove_body(target);
 
         for (_, marker, entity) in query.iter() {

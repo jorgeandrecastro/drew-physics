@@ -5,34 +5,34 @@
 [![docs.rs](https://docs.rs/drew-physics/badge.svg)](https://docs.rs/drew-physics)
 [![License](https://img.shields.io/crates/l/drew-physics.svg)](LICENSE)
 
-Moteur de simulation physique 2D agnostique, déterministe, sans allocation et optimisé `f32`, conçu pour les environnements contraints ou embarqués (`#![no_std]`).
+A generic, deterministic, allocation-free 2D physics simulation engine optimized for `f32`, designed for resource-constrained and embedded environments (`#![no_std]`).
 
-## Les quatre piliers du moteur
+## The Engine's Four Pillars
 
-| Composant | Rôle | Caractéristiques |
+| Component | Role | Features |
 |---|---|---|
-| **Stockage statique** | Gestion des corps sans allocation mémoire (`heap`) | Utilise un tableau à taille fixe générique `[Option<Body>; N]` avec ajout/suppression dynamiques |
-| **Intégration numérique** | Calcul des trajectoires vitesse et position | Euler semi-implicite pour une meilleure stabilité dynamique |
-| **Gestion des collisions** | Détection et résolution des collisions | Rebond sur les bordures et entre les corps (cercle-cercle) par impulsions |
-| **Forces environnementales** | Application des contraintes globales | Prise en charge de la gravité et de la viscosité (frottement du milieu) |
+| **Static storage** | Stores bodies without heap allocation | Uses a generic fixed-size array `[Option<Body>; N]` with dynamic addition and removal |
+| **Numerical integration** | Calculates velocity and position trajectories | Semi-implicit Euler for improved dynamic stability |
+| **Collision handling** | Detects and resolves collisions | Impulse-based bouncing at boundaries and between bodies (circle-circle) |
+| **Environmental forces** | Applies global constraints | Supports gravity and viscosity (medium drag) |
 
-## Installation
+## Install
 
-Ajoutez ceci à votre fichier `Cargo.toml` :
+Add this to your `Cargo.toml`:
 
 ```toml
 [dependencies]
 drew-physics = "0.2"
 ```
 
-Aucune dépendance externe (hors calcul mathématique de racine carrée embarqué) : la bibliothèque est compatible avec toutes les cibles `#![no_std]`.
+There are no external dependencies other than an embedded square-root math library. This library is compatible with all `#![no_std]` targets.
 
-## Utilisation
-### Initialisation et boucle de simulation
+## Usage
+### Initialization and simulation loop
 ```rust
 use drew_physics::{Body, Vec2, World, WorldSettings};
 
-// Configuration des paramètres environnementaux
+// Configure the environment
 let settings = WorldSettings {
     gravity: Vec2::new(0.0, 9.81),
     viscosity: 0.05,
@@ -40,56 +40,64 @@ let settings = WorldSettings {
     bounds_max: Vec2::new(800.0, 600.0),
 };
 
-// Instanciation d'un monde d'une capacité maximale de 10 corps
+// Create a world with a maximum capacity of 10 bodies
 let mut world = World::<10>::new(settings);
 
-// Ajout d'un corps dynamique (masse = 1.0, rayon = 5.0)
+// Add a dynamic body (mass = 1.0, radius = 5.0)
 let mut body = Body::new(Vec2::new(100.0, 100.0), 1.0, 5.0);
 body.velocity = Vec2::new(50.0, 0.0);
 
-let body_idx = world.add_body(body).expect("Capacité du monde atteinte");
+let body_idx = world.add_body(body).expect("World capacity reached");
 
-// Avancement de la simulation d'un pas de temps (dt = 16ms)
+// Advance the simulation by one time step (dt = 16 ms)
 world.step(0.016);
 
-// Suppression optionnelle du corps par son indice
+// Optionally remove the body by its index
 world.remove_body(body_idx);
 ```
 
-## Corps statiques et forces appliquées
+## Static Bodies and Applied Forces
 
-Pour créer un corps statique (immobile et insensible à la gravité), passez une masse de 0.0 :
+To create a static body (immobile and unaffected by gravity), set its mass to `0.0`:
 ```rust
 use drew_physics::{Body, Vec2};
 
-// Corps immobile de rayon 10.0
+// A stationary body with a radius of 10.0
 let static_body = Body::new(Vec2::new(400.0, 300.0), 0.0, 10.0);
 
-// Pour un corps dynamique, vous pouvez aussi appliquer des impulsions ponctuelles
+// You can also apply instantaneous forces to a dynamic body
 let mut dynamic_body = Body::new(Vec2::new(100.0, 100.0), 2.0, 5.0);
 dynamic_body.apply_force(Vec2::new(10.0, -50.0));
 ```
 
-## Exemple complet
+## Complete Examples
 
-Pour lancer la démonstration en ligne de commande :
+Run the command-line demo:
 ```bash
 cargo run --example simulation
 ```
-Exemple visuel Bevy version 0.19
+Visual demo using Bevy 0.19:
 
 ```bash
 cargo run --example simulation_gui
 ``
 
 
-## Historique des versions
+## Changelog
 
-    0.2.0 : Ajout des collisions inter-corps (cercle-cercle), de la méthode de suppression dynamique `remove_body`, et correction de l'application de la gravité.
-    0.1.0 : Version initiale : support #![no_std], intégration d'Euler semi-implicite, frottement visqueux, limites de boîte et gestion des corps statiques et dynamiques.
+    0.2.0: Added body-to-body collisions (circle-circle), the `remove_body` method for dynamic removal, and fixed gravity application.
+    0.1.0: Initial release: `#![no_std]` support, semi-implicit Euler integration, viscous drag, box boundaries, and support for static and dynamic bodies.
 
-## Licence
+## 🛡️ License
 
-GPL-2.0-or-later
+Licensed under either of:
 
-Copyright (C) 2026 Jorge Andre Castro
+    MIT license (http://opensource.org/licenses/MIT)
+
+    Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0)
+
+at your option.
+
+## 🦅 About
+
+Developed by Jorge Andre Castro.

@@ -2364,7 +2364,7 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "drew-physics"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "bevy",
  "embedded-f32-sqrt",
@@ -2378,9 +2378,9 @@ checksum = "252afb9ae5eaa683babdc6a068b3f5726eb19e05070c731f9b2a23a7c3e8ed34"
 
 [[package]]
 name = "embedded-f32-sqrt"
-version = "0.2.0"
+version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2cb34de8cdbd96b4cdd81ebf6d45946f56cbf5c5e98b127e833af8a9628d015d"
+checksum = "00ae011bd9ea525b94670f670718cc5d9e19c84168ea55350a52416badc142a9"
 
 [[package]]
 name = "encase"

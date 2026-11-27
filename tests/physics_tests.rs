@@ -60,7 +60,7 @@ mod tests {
     #[test]
     fn test_boundary_bounce() {
         let settings = WorldSettings {
-            gravity: Vec2::ZERO, // Désactivation de la gravité pour isoler le rebond X
+            gravity: Vec2::ZERO, // Disable gravity to isolate the X-axis bounce.
             viscosity: 0.0,
             bounds_min: Vec2::new(0.0, 0.0),
             bounds_max: Vec2::new(100.0, 100.0),

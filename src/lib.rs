@@ -14,25 +14,25 @@
 #![deny(missing_docs)]
 #![forbid(unsafe_code)]
 
-//! # Moteur Physique 2D `no_std`
+//! # `no_std` 2D Physics Engine
 //!
-//! Moteur de simulation physique 2D minimaliste, déterministe et conçu pour
-//! les environnements contraints ou embarqués sans allocation dynamique (`#![no_std]`).
+//! A minimal, deterministic 2D physics simulation engine designed for
+//! resource-constrained and embedded environments without dynamic allocation (`#![no_std]`).
 //!
-//! ## Caractéristiques
+//! ## Features
 //!
-//! - **Sans allocation (`no_std`)** : Utilise des tableaux à taille fixe génériques `[Option<Body>; N]`.
-//! - **Intégration d'Euler semi-implicite** : Garantit une bonne stabilité numérique pour la vélocité et la position.
-//! - **Gestion des frontières et collisions** : Détection et résolution automatique des collisions avec les bordures et entre les corps (cercle-cercle) par impulsions.
-//! - **Viscosité et gravité** : Prise en charge des forces environnementales globales.
-//! - **Cycle de vie** : Ajout et suppression dynamique de corps dans les limites du tableau statique.
+//! - **Allocation-free (`no_std`)**: Uses generic fixed-size arrays `[Option<Body>; N]`.
+//! - **Semi-implicit Euler integration**: Provides good numerical stability for velocity and position.
+//! - **Boundary and collision handling**: Automatically detects and resolves collisions with boundaries and between bodies (circle-circle) using impulses.
+//! - **Viscosity and gravity**: Supports global environmental forces.
+//! - **Lifecycle management**: Dynamically adds and removes bodies within the capacity of the static array.
 //!
-//! ## Exemple d'utilisation
+//! ## Usage Example
 //!
 //! ```ignore
 //! use drew_physics::{Body, Vec2, World, WorldSettings};
 //!
-//! // Configuration de l'environnement
+//! // Configure the environment
 //! let settings = WorldSettings {
 //!     gravity: Vec2::new(0.0, 9.81),
 //!     viscosity: 0.1,
@@ -40,40 +40,40 @@
 //!     bounds_max: Vec2::new(800.0, 600.0),
 //! };
 //!
-//! // Instanciation d'un monde capable de contenir jusqu'à 10 corps
+//! // Create a world that can hold up to 10 bodies
 //! let mut world = World::<10>::new(settings);
 //!
-//! // Création d'un corps dynamique (masse = 2.0, rayon = 5.0)
+//! // Create a dynamic body (mass = 2.0, radius = 5.0)
 //! let body = Body::new(Vec2::new(100.0, 100.0), 2.0, 5.0);
-//! let body_idx = world.add_body(body).expect("Monde plein");
+//! let body_idx = world.add_body(body).expect("World is full");
 //!
-//! // Simulation d'un pas de temps (dt = 16ms)
+//! // Simulate one time step (dt = 16 ms)
 //! world.step(0.016);
 //! ```
 
 use core::ops::{Add, AddAssign, Mul, Sub};
 
-/// Vecteur 2D à composantes en virgule flottante (`f32`).
+/// A 2D vector with floating-point (`f32`) components.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Vec2 {
-    /// Composante sur l'axe horizontal X.
+    /// Component on the horizontal X axis.
     pub x: f32,
-    /// Composante sur l'axe vertical Y.
+    /// Component on the vertical Y axis.
     pub y: f32,
 }
 
 impl Vec2 {
-    /// Vecteur nul `(0.0, 0.0)`.
+    /// The zero vector `(0.0, 0.0)`.
     pub const ZERO: Self = Self { x: 0.0, y: 0.0 };
 
-    /// Crée un nouveau vecteur 2D avec les composantes `x` et `y`.
+    /// Creates a new 2D vector with the given `x` and `y` components.
     pub const fn new(x: f32, y: f32) -> Self {
         Self { x, y }
     }
 
-    /// Calcule la norme au carré du vecteur (x² + y²).
+    /// Calculates the squared magnitude of the vector (x² + y²).
     ///
-    /// Utile pour comparer des distances sans coût d'extraction de racine carrée (`sqrt`).
+    /// Useful for comparing distances without the cost of calculating a square root (`sqrt`).
     pub fn length_squared(&self) -> f32 {
         self.x * self.x + self.y * self.y
     }
@@ -116,28 +116,28 @@ impl Mul<f32> for Vec2 {
     }
 }
 
-/// Description d'un corps physique particulaire dans la simulation.
+/// A particle-like physical body in the simulation.
 #[derive(Clone, Copy, Debug)]
 pub struct Body {
-    /// Position actuelle du corps dans l'espace 2D.
+    /// The body's current position in 2D space.
     pub position: Vec2,
-    /// Vecteur vitesse linéaire.
+    /// The linear velocity vector.
     pub velocity: Vec2,
-    /// Accélération accumulée pour le pas de temps courant.
+    /// Acceleration accumulated during the current time step.
     pub acceleration: Vec2,
-    /// Inverse de la masse (1 / m). Une valeur de `0.0` indique une masse infinie (corps statique/immobile).
+    /// Inverse mass (1 / m). A value of `0.0` indicates infinite mass (a static/stationary body).
     pub inv_mass: f32,
-    /// Coefficient de restitution / rebond (compris entre `0.0` pour un choc inélastique et `1.0` pour un choc parfait).
+    /// Coefficient of restitution/bounce (from `0.0` for a perfectly inelastic collision to `1.0` for a perfectly elastic collision).
     pub restitution: f32,
-    /// Rayon du corps (utilisé pour la détection des collisions avec les limites du monde).
+    /// The body's radius (used to detect collisions with the world boundaries).
     pub radius: f32,
 }
 
 impl Body {
-    /// Crée un nouveau corps physique à la position donnée.
+    /// Creates a new physical body at the given position.
     ///
-    /// Si `mass <= 0.0`, l'inverse de la masse (`inv_mass`) sera fixé à `0.0`,
-    /// rendant le corps statique (insensible à la gravité et aux forces).
+    /// If `mass <= 0.0`, the inverse mass (`inv_mass`) is set to `0.0`,
+    /// making the body static (unaffected by gravity and forces).
     pub fn new(position: Vec2, mass: f32, radius: f32) -> Self {
         let inv_mass = if mass <= 0.0 { 0.0 } else { 1.0 / mass };
         Self {
@@ -150,14 +150,14 @@ impl Body {
         }
     }
 
-    /// Indique si le corps est statique (masse infinie / `inv_mass == 0.0`).
+    /// Returns whether the body is static (infinite mass / `inv_mass == 0.0`).
     pub fn is_static(&self) -> bool {
         self.inv_mass == 0.0
     }
 
-    /// Applique une force extérieure au corps.
+    /// Applies an external force to the body.
     ///
-    /// Ne produit aucun effet si le corps est statique (`inv_mass == 0.0`).
+    /// Has no effect if the body is static (`inv_mass == 0.0`).
     pub fn apply_force(&mut self, force: Vec2) {
         if self.inv_mass > 0.0 {
             self.acceleration += force * self.inv_mass;
@@ -165,32 +165,31 @@ impl Body {
     }
 }
 
-/// Paramètres globaux de l'environnement physique.
+/// Global physical environment settings.
 #[derive(Clone, Copy, Debug)]
 pub struct WorldSettings {
-    /// Vecteur d'accélération de la pesanteur (ex: `Vec2::new(0.0, 9.81)`).
+    /// Gravitational acceleration vector (e.g. `Vec2::new(0.0, 9.81)`).
     pub gravity: Vec2,
-    /// Coefficient de frottement/viscosité du milieu entraînant une traînée sur les corps en mouvement.
+    /// Medium friction/viscosity coefficient that creates drag on moving bodies.
     pub viscosity: f32,
-    /// Coin supérieur gauche (coordonnées minimales) de la boîte de confinement.
+    /// Top-left corner (minimum coordinates) of the bounding box.
     pub bounds_min: Vec2,
-    /// Coin inférieur droit (coordonnées maximales) de la boîte de confinement.
+    /// Bottom-right corner (maximum coordinates) of the bounding box.
     pub bounds_max: Vec2,
 }
 
-/// Monde physique gérant l'intégration et la simulation globale.
+/// A physics world that manages integration and the overall simulation.
 ///
-/// Stocke un ensemble de corps dans un tableau statique de taille `N`, évitant toute
-/// allocation sur le tas (`heap`).
+/// Stores a set of bodies in a static array of size `N`, avoiding heap allocation.
 pub struct World<const N: usize> {
-    /// Emplacements réservés aux corps physiques du monde.
+    /// Slots reserved for the world's physical bodies.
     pub bodies: [Option<Body>; N],
-    /// Configuration globale du monde physique.
+    /// Global physics world settings.
     pub settings: WorldSettings,
 }
 
 impl<const N: usize> World<N> {
-    /// Crée un nouveau monde physique avec les paramètres spécifiés.
+    /// Creates a new physics world with the specified settings.
     pub fn new(settings: WorldSettings) -> Self {
         Self {
             bodies: [None; N],
@@ -198,14 +197,14 @@ impl<const N: usize> World<N> {
         }
     }
 
-    /// Renvoie un itérateur mutable sur la liste des corps du monde.
+    /// Returns a mutable iterator over the world's bodies.
     pub fn bodies_mut(&mut self) -> &mut [Option<Body>; N] {
         &mut self.bodies
     }
 
-    /// Ajoute un corps dans le premier emplacement disponible du monde.
+    /// Adds a body to the first available slot in the world.
     ///
-    /// Renvoie `Some(index)` en cas de succès, ou `None` si la capacité maximale `N` est atteinte.
+    /// Returns `Some(index)` on success, or `None` if the maximum capacity `N` has been reached.
     pub fn add_body(&mut self, body: Body) -> Option<usize> {
         for (idx, slot) in self.bodies.iter_mut().enumerate() {
             if slot.is_none() {
@@ -216,10 +215,10 @@ impl<const N: usize> World<N> {
         None
     }
 
-    /// Fait avancer la simulation d'un intervalle de temps `dt` (en secondes).
+    /// Advances the simulation by a time interval `dt` (in seconds).
     ///
-    /// Applique la gravité, calcule l'intégration semi-implicite d'Euler, applique
-    /// la viscosité du milieu et résout les collisions avec les limites du monde.
+    /// Applies gravity, performs semi-implicit Euler integration, applies
+    /// medium viscosity, and resolves collisions with the world boundaries.
     pub fn step(&mut self, dt: f32) {
         for slot in self.bodies.iter_mut() {
             if let Some(body) = slot {
@@ -227,34 +226,34 @@ impl<const N: usize> World<N> {
                     continue;
                 }
 
-                // 1. Accumulation de la gravité (qui est une accélération)
+                // 1. Accumulate gravity (which is an acceleration)
                 body.acceleration += self.settings.gravity;
 
-                // 2. Intégration d'Euler semi-implicite
+                // 2. Semi-implicit Euler integration
                 body.velocity += body.acceleration * dt;
 
-                // 3. Application de la viscosité du milieu
+                // 3. Apply medium viscosity
                 if self.settings.viscosity > 0.0 {
                     let damping = (1.0 - self.settings.viscosity * dt).max(0.0);
                     body.velocity = body.velocity * damping;
                 }
 
-                // 4. Mise à jour de la position
+                // 4. Update the position
                 body.position += body.velocity * dt;
 
-                // 5. Remise à zéro de l'accélération
+                // 5. Reset the acceleration
                 body.acceleration = Vec2::ZERO;
 
-                // 6. Gestion des collisions avec les bordures
+                // 6. Handle boundary collisions
                 Self::resolve_boundaries(body, &self.settings);
             }
         }
 
-        // Résolution des collisions entre les corps
+        // Resolve collisions between bodies
         self.resolve_body_collisions();
     }
 
-    /// Détecte et résout les collisions d'un corps avec les bordures du monde.
+    /// Detects and resolves collisions between a body and the world boundaries.
     fn resolve_boundaries(body: &mut Body, settings: &WorldSettings) {
         let min_x = settings.bounds_min.x + body.radius;
         let max_x = settings.bounds_max.x - body.radius;
@@ -278,23 +277,23 @@ impl<const N: usize> World<N> {
         }
     }
 
-    /// Supprime un corps du monde par son indice.
+    /// Removes a body from the world by its index.
     pub fn remove_body(&mut self, index: usize) {
         if index < N {
             self.bodies[index] = None;
         }
     }
 
-    /// Résout les collisions élastiques entre tous les corps du monde.
+    /// Resolves elastic collisions between all bodies in the world.
     fn resolve_body_collisions(&mut self) {
         for i in 0..N {
             for j in (i + 1)..N {
-                // On s'assure que les indices sont différents et on extrait les deux éléments en toute sécurité
+                // Ensure the indices differ and safely access both elements.
                 if i == j {
                     continue;
                 }
 
-                // Extraction sécurisée de deux éléments distincts d'un tableau/tranche mutable en no_std
+                // Safely access two distinct elements of a mutable array/slice in no_std.
                 let (b1, b2) = if i < j {
                     let (left, right) = self.bodies.split_at_mut(j);
                     (&mut left[i], &mut right[0])
@@ -309,7 +308,7 @@ impl<const N: usize> World<N> {
                     let radius_sum = b1.radius + b2.radius;
 
                     if dist_sq < radius_sum * radius_sum && dist_sq > 0.0 {
-                        // Utilisation de votre crate embarquée embedded-f32-sqrt
+                        // Use the embedded-f32-sqrt crate.
                         let dist = embedded_f32_sqrt::sqrt(dist_sq).unwrap_or(0.0);
                         if dist == 0.0 {
                             continue;
@@ -320,7 +319,7 @@ impl<const N: usize> World<N> {
 
                         let total_inv_mass = b1.inv_mass + b2.inv_mass;
                         if total_inv_mass > 0.0 {
-                            // Correction de position
+                            // Position correction
                             if !b1.is_static() {
                                 b1.position += normal * (-overlap * (b1.inv_mass / total_inv_mass));
                             }
@@ -328,7 +327,7 @@ impl<const N: usize> World<N> {
                                 b2.position += normal * (overlap * (b2.inv_mass / total_inv_mass));
                             }
 
-                            // Résolution d'impulsion
+                            // Impulse resolution
                             let rv = b2.velocity - b1.velocity;
                             let vel_along_normal = rv.x * normal.x + rv.y * normal.y;
 
